@@ -1,10 +1,16 @@
 # Call the gate from any stack
 
-Run the gate once, inside your own environment:
+Run the gate once, inside your own environment. The quick local
+run below uses --allow-unauthenticated, which turns caller
+authentication off: fine on your own machine while you try the
+examples, never on a network anyone else can reach. Production
+runs authenticate callers with named API keys instead (see
+SECURITY.md), and the examples below then need an
+"Authorization: Bearer <token>" header on each call.
 
 ```bash
-witness-gate --port 8765 --ledger gate-ledger.jsonl
-# or, from the repo: python -m soul_cradle.gate_server --port 8765
+witness-gate --port 8765 --ledger gate-ledger.jsonl --allow-unauthenticated
+# or, from the repo: python -m soul_cradle.gate_server --port 8765 --allow-unauthenticated
 ```
 
 Then any language that can make an HTTP request can put an action
