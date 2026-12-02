@@ -16,10 +16,12 @@ blocked judgment can be acknowledged but never approved.
 The judgment ledger itself is never edited, and the server refuses to
 serve a ledger whose hash chain does not verify.
 
-This is a local operations tool. It binds to 127.0.0.1 by default and
-has no authentication of its own: run it on the machine that holds the
-ledger, or behind your own authenticated proxy. Widen --host only on
-a network you control.
+This is a local operations tool. It binds to 127.0.0.1 by default.
+Widening --host beyond loopback requires an access token
+(WITNESS_GATE_REVIEW_TOKEN): without one the server refuses to
+start, and with one every /api/* route requires it as a bearer
+token. On loopback with no token set it runs as a single local
+user tool, the same boundary as the machine account itself.
 
 Standard library only, like the rest of the package.
 """
@@ -27,7 +29,9 @@ Standard library only, like the rest of the package.
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .plug import verify_ledger
@@ -73,10 +77,25 @@ PAGE = """<!DOCTYPE html>
 <div id="status">loading…</div>
 <main id="list"></main>
 <script>
+async function api(url, opts){
+  opts = opts || {};
+  const send = () => {
+    const headers = Object.assign({}, opts.headers || {});
+    const t = sessionStorage.getItem('rwToken');
+    if (t) headers['Authorization'] = 'Bearer ' + t;
+    return fetch(url, Object.assign({}, opts, { headers }));
+  };
+  let r = await send();
+  if (r.status === 401) {
+    const t = prompt('This console requires its access token:');
+    if (t) { sessionStorage.setItem('rwToken', t); r = await send(); }
+  }
+  return r;
+}
 async function load(){
   const status = document.getElementById('status');
   const list = document.getElementById('list');
-  const r = await fetch('/api/holds');
+  const r = await api('/api/holds');
   const data = await r.json();
   if (!r.ok) { status.textContent = data.error || 'failed to load'; list.innerHTML=''; return; }
   status.textContent = data.holds.length
@@ -113,7 +132,7 @@ async function load(){
       b.textContent = d;
       b.addEventListener('click', async () => {
         if (!by.value.trim()) { by.focus(); return; }
-        const resp = await fetch('/api/decide', { method:'POST',
+        const resp = await api('/api/decide', { method:'POST',
           headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ entry: h.hash, decision: d, by: by.value.trim() }) });
         const out = await resp.json();
@@ -133,7 +152,7 @@ load();
 """
 
 
-def make_handler(ledger_path: str):
+def make_handler(ledger_path: str, token: str = None):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -150,11 +169,29 @@ def make_handler(ledger_path: str):
         def _json(self, code: int, payload: dict):
             self._send(code, json.dumps(payload).encode(), "application/json")
 
+        def _authorized(self) -> bool:
+            if not token:
+                return True
+            try:
+                return hmac.compare_digest(
+                    self.headers.get("Authorization", ""),
+                    f"Bearer {token}")
+            except Exception:
+                return False
+
+        def _require_token(self) -> bool:
+            if self._authorized():
+                return True
+            self._json(401, {"error": "access token required"})
+            return False
+
         def do_GET(self):
             if self.path == "/":
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
                 return
             if self.path == "/api/holds":
+                if not self._require_token():
+                    return
                 if not verify_ledger(ledger_path):
                     self._json(500, {"error": "ledger does not verify: "
                                       "the hash chain is broken"})
@@ -166,6 +203,8 @@ def make_handler(ledger_path: str):
         def do_POST(self):
             if self.path != "/api/decide":
                 self._json(404, {"error": "not found"})
+                return
+            if not self._require_token():
                 return
             try:
                 length = int(self.headers.get("Content-Length") or 0)
@@ -187,13 +226,20 @@ def main(argv=None):
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
     args = parser.parse_args(argv)
+    token = os.environ.get("WITNESS_GATE_REVIEW_TOKEN") or None
+    if args.host not in ("127.0.0.1", "::1", "localhost") and not token:
+        print("review console: refusing to start: binding beyond "
+              "loopback requires WITNESS_GATE_REVIEW_TOKEN in the "
+              "environment.")
+        return 2
     if not verify_ledger(args.ledger):
         print("ledger does not verify: the hash chain is broken")
         return 1
     server = ThreadingHTTPServer((args.host, args.port),
-                                 make_handler(args.ledger))
+                                 make_handler(args.ledger, token))
     print(f"review console: http://{args.host}:{args.port} "
-          f"(ledger {args.ledger})")
+          f"(ledger {args.ledger}; "
+          f"auth: {'on (bearer token)' if token else 'off (loopback)'})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

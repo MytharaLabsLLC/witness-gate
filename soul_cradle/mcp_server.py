@@ -15,6 +15,12 @@ consequential action; the panel's verdict comes back as the tool
 result, and every judgment is sealed in the ledger when one is
 configured.
 
+There is deliberately no token or handshake of ours on this
+transport: stdio carries no credentials, so the access boundary is
+the local account that can launch the process. Run it only under
+an account you trust to ask for judgments. The HTTP service is the
+surface that takes a bearer token; see soul_cradle.gate_server.
+
 Customer policy packs (see soul_cradle.policy) work here exactly as
 they do in the Python API, in two ways. Start the server with
 --policy pack.json and that pack judges every witness_gate_assess

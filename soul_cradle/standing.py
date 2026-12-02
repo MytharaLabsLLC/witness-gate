@@ -34,6 +34,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from ._files import open_append_private as _open_append_private
+
 # ---------------------------------------------------------------------------
 # Vocabulary
 # ---------------------------------------------------------------------------
@@ -184,7 +186,7 @@ class StandingAuthority:
     def _audit(self, event: str, actor: str, declaration_type: str, detail: str) -> None:
         try:
             self._audit_path.parent.mkdir(parents=True, exist_ok=True)
-            with self._audit_path.open("a", encoding="utf-8") as f:
+            with _open_append_private(str(self._audit_path)) as f:
                 f.write(
                     json.dumps(
                         {

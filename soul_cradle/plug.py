@@ -79,6 +79,7 @@ from .assessors import (
     PanelResult,
     panel,
 )
+from ._files import open_append_private as _open_append_private
 from .policy import PolicyError, PolicyPack, load_policy
 
 EvidenceSource = Union[Dict[str, Any], Callable[..., Dict[str, Any]], None]
@@ -250,7 +251,7 @@ class Gate:
         entry["hash"] = hashlib.sha256(
             self._last_hash.encode() + _canonical(entry)
         ).hexdigest()
-        with open(self.ledger_path, "a", encoding="utf-8") as fh:
+        with _open_append_private(self.ledger_path) as fh:
             fh.write(json.dumps(entry, default=str) + "\n")
         self._last_hash = entry["hash"]
 

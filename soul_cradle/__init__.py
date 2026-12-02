@@ -19,4 +19,4 @@ __all__ = [
     "verify_ledger_detailed",
     "PolicyError", "PolicyPack", "load_policy",
 ]
-__version__ = "2026.5"
+__version__ = "2026.6"

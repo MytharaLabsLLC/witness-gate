@@ -27,6 +27,7 @@ import json
 import os
 import time
 
+from ._files import open_append_private as _open_append_private
 from .plug import verify_ledger
 
 HELD = ("flagged", "contested", "blocked")
@@ -80,7 +81,7 @@ def decide(ledger_path: str, entry_hash: str, decision: str,
             "at": int(time.time()), "prev_hash": prev}
     body["hash"] = hashlib.sha256(
         json.dumps(body, sort_keys=True).encode()).hexdigest()
-    with open(dpath, "a") as fh:
+    with _open_append_private(dpath) as fh:
         fh.write(json.dumps(body, sort_keys=True) + "\n")
     return body
 
