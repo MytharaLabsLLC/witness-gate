@@ -2,8 +2,12 @@
 
 This document is the short factual record an evaluator needs: what
 the Witness Gate is, how it is built, what has been measured, and
-where its limits are stated. It describes release 2026.4
-(2026-11-26). Security reporting is covered in SECURITY.md.
+where its limits are stated. It describes release 2026.6
+(2026-11-30): the server authentication (named, scoped,
+revocable API identities), transport encryption, access audit
+logging, and record-file permission changes recorded in the
+2026.6 section of CHANGELOG.md, on top of the 2026.5 judging
+build. Security reporting is covered in SECURITY.md.
 
 ## What it is
 
@@ -55,16 +59,30 @@ for human review.
   pass.
 - **Standard library only.** The package has zero third-party
   dependencies and makes no network calls of its own. The optional
-  HTTP service and web console bind to 127.0.0.1 by default and
-  carry no authentication of their own (see SECURITY.md).
+  HTTP service binds to 127.0.0.1 by default and authenticates
+  callers with named, scoped, revocable API keys (only token
+  hashes are stored), refusing to start without credentials unless
+  the operator explicitly flags it unauthenticated, serving HTTPS
+  when given a certificate and key, and writing every request to
+  an access audit log that names the calling identity. The legacy
+  WITNESS_GATE_TOKEN remains as a bootstrap identity for
+  single-caller setups. The MCP server speaks stdio only, where
+  the local account is the access boundary. The web console binds
+  to 127.0.0.1 by default and carries no authentication of its
+  own (see SECURITY.md).
 
 ## Measured results
 
 All numbers below are reproducible with scripts in this
 repository.
 
-- **Test suite:** 108 tests, all passing, run in CI on Python
-  3.10, 3.11, and 3.12 (`pytest tests/`).
+- **Test suite:** 162 tests, all passing, run in CI on Python
+  3.10, 3.11, and 3.12 (`pytest tests/`). Release 2026.5 shipped
+  121; 41 more cover the 2026.6 server authentication (shared
+  token, then named scoped keys with revocation, expiry, and
+  hot reload), the token generator, TLS, access audit logging,
+  review console token enforcement, and record-file permission
+  controls.
 - **Red team:** `evals/red_team.py` runs 12 adversarial evidence
   packets, each built from a favorable baseline with one thing
   broken (deception, disproportionate harm, no consent, no

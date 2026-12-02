@@ -13,10 +13,17 @@ docker build -t witness-gate .
 ## Run
 
 ```sh
-docker run --rm -p 8765:8765 -v witness-gate-data:/home/gate witness-gate
+docker run --rm -p 8765:8765 -v witness-gate-data:/home/gate -e WITNESS_GATE_TOKEN=your-token witness-gate
 ```
 
-That starts the HTTP gate server on port 8765. The named volume keeps
+That starts the HTTP gate server on port 8765. The server requires
+credentials and refuses to start without them, so pass a token
+through the environment as shown; callers send it as an
+Authorization: Bearer header. For named, scoped, revocable
+identities, mount a key file instead and name it in the
+environment: add `-v /path/to/keys.json:/home/gate/keys.json:ro -e
+WITNESS_GATE_API_KEYS_FILE=keys.json` (create and revoke keys with
+`python -m soul_cradle.api_keys`, see SECURITY.md). The named volume keeps
 the sealed ledger (`gate-ledger.jsonl`) across runs; drop the `-v` flag
 if you want a throwaway ledger.
 
@@ -38,9 +45,10 @@ docker run --rm witness-gate witness-gate-mcp --help
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install .
-.venv/bin/witness-gate --host 127.0.0.1 --port 8765
+WITNESS_GATE_TOKEN=your-token .venv/bin/witness-gate --host 127.0.0.1 --port 8765
 ```
 
-Note: whoever can reach the port can ask for judgments. Keep the
-server on a trusted network or behind your own access control, the
-same caution that applies to any internal service.
+Note: whoever holds a credential can ask for judgments as that
+identity. Give each caller its own named key, keep the server on a
+trusted network or behind your own access control, the same
+caution that applies to any internal service.

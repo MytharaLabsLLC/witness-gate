@@ -186,9 +186,23 @@ Python is one caller among many. Run the gate once inside your own
 environment and every stack can reach it:
 
 ```bash
-witness-gate --port 8765 --ledger gate-ledger.jsonl
+python -m soul_cradle.api_keys --file keys.json create \
+    --id billing --name "Billing service" --scopes read,assess
+WITNESS_GATE_API_KEYS_FILE=keys.json witness-gate --port 8765 --ledger gate-ledger.jsonl
 ```
 
+Callers authenticate as named identities and send their token as
+an Authorization: Bearer header. Each key has scopes ("read" for
+the GET routes, "assess" for the judgment routes), can carry an
+expiry, and can be revoked on its own; only the token's SHA-256
+hash is stored, and create prints the token exactly once. A
+missing, unknown, revoked, or expired key gets a 401, and a key
+without the route's scope gets a 403. The single shared
+WITNESS_GATE_TOKEN still works as a bootstrap identity for
+one-caller setups, and with no credentials at all the server
+refuses to start. Every request is written to an access log
+(gate-ledger.jsonl.access.jsonl beside the ledger by default)
+naming the identity, the route, and the outcome, never the token.
 `POST /assess` with `{"action": "...", "evidence": {...}}` returns
 the verdict JSON; `GET /health` and `GET /rubrics` round out the
 surface. Agent frameworks that speak the Model Context Protocol skip

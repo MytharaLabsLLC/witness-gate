@@ -1,13 +1,13 @@
 # SoulCradle Support Terms
 
-**DRAFT. This document is a draft prepared for Herb Velez's
-approval. It is not published, not in force, and not an offer.
-Nothing in it binds Mythara Labs LLC until it is approved and
-issued to a customer in writing.**
+**In force from 2026-11-30, adopted by Herbert Velez Jr., Member,
+Mythara Labs LLC, by his written order of the same date. These
+terms bind Mythara Labs LLC for any customer they are issued to
+with a SoulCradle sale.**
 
 ## Scope
 
-These draft terms describe the support that would accompany the
+These terms describe the support that accompanies the
 commercial SoulCradle tiers sold by Mythara Labs LLC:
 
 | Tier | Price |
@@ -32,8 +32,7 @@ public issue for a vulnerability.
 
 Targets below are first-response targets on business days
 (Monday to Friday, excluding U.S. federal holidays), measured
-from receipt of the email. They are targets, not guarantees, in
-this draft.
+from receipt of the email. They are targets, not guarantees.
 
 | Tier | First response target |
 | --- | --- |

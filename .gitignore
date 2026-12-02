@@ -1,4 +1,8 @@
 __pycache__/
 .pytest_cache/
 *.pyc
+build/
+*.egg-info/
 soul_cradle/standing_audit.jsonl
+*.access.jsonl
+keys.json

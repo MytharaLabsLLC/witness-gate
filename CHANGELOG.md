@@ -14,6 +14,100 @@ neither the package version nor the rubric version.
 A release that changes any verdict behavior says so in its entry, in
 plain words, before anything else.
 
+## 2026.6 (2026-11-30)
+
+Security hardening on the server surfaces. Verdict behavior is
+unchanged: the built-in rubrics, the panel logic, and the policy
+pack semantics are exactly as they were in 2026.5.
+
+- The HTTP server (soul_cradle.gate_server) now supports named,
+  scoped, revocable API identities for production use. A JSON key
+  file (WITNESS_GATE_API_KEYS_FILE or --api-keys-file) holds one
+  record per identity: id, name, the SHA-256 hash of its token
+  (plaintext tokens are never stored or logged), scopes, status
+  (active or revoked), creation time, and an optional expiry.
+  Presented tokens are hashed and compared in constant time. A
+  missing, unknown, revoked, or expired key gets a 401 and is
+  never judged; an authenticated key without the route's scope
+  gets a 403. Scopes: "read" covers GET /health, /rubrics, and
+  /policy; "assess" covers POST /assess and /check. A configured
+  key file is authoritative, and a missing, unreadable, malformed,
+  or empty key file refuses startup instead of falling back.
+- Key administration CLI (soul_cradle.api_keys, also installed as
+  witness-gate-api-keys): create generates a token with the
+  secrets module and prints it exactly once, storing only its
+  hash; list shows metadata only, never tokens or hashes; revoke
+  flips a key to revoked and preserves its history. Ids, scopes,
+  and expiry dates are validated, and the key file is written at
+  0600.
+- Key files are live: a running server reloads the key file when
+  it changes, so a revocation or a new key takes effect without a
+  restart. A reload that fails validation authenticates nothing
+  until a valid file replaces it (fail closed).
+- Token generator (soul_cradle.token_gen, also installed as
+  witness-gate-token): one command makes the credential a server
+  needs. Plain, it prints a fresh bootstrap token for
+  WITNESS_GATE_TOKEN; with --keys-file, --id, and --name it
+  creates a named key in the file through the same store the
+  admin CLI uses. Tokens come from the secrets module and are
+  shown exactly once. The examples page now carries
+  --allow-unauthenticated on its local try-it launch line, so the
+  documented quick run works as written, with the flag's local
+  only meaning stated on the page.
+- The web review console (soul_cradle.review_web) now enforces
+  the same rule as the other servers: widening --host beyond
+  loopback requires an access token (WITNESS_GATE_REVIEW_TOKEN)
+  and refuses to start without one; with a token set, every
+  /api/* route requires it and the page prompts for it once.
+- Access audit log: every HTTP request, authenticated or
+  rejected, appends one JSONL record with the time, the identity
+  id and name when known (refused requests still name the key
+  they carried), the method, path, HTTP status, and remote
+  address. It never records the token, its hash, the request
+  body, or the evidence. The default path is
+  <ledger>.access.jsonl when a ledger is configured;
+  --access-log chooses another path and --no-access-log turns it
+  off. The file is written at 0600 through the same private
+  append helper as the ledger. Fail-closed: if an assessment's
+  access record cannot be written, the verdict is withheld with
+  a 503, so no judgment is released unaccounted.
+- The HTTP server also still authenticates callers with the
+  single bearer token read from the WITNESS_GATE_TOKEN
+  environment variable, compared in constant time. That token is
+  now the bootstrap and legacy identity only: it applies when no
+  key file is configured, carries read and assess scope under
+  the fixed id "primary-service", and cannot say which caller
+  acted or be revoked per caller, so production deployments
+  should use named keys. Startup fails closed: with no
+  credentials configured the server refuses to start, unless
+  --allow-unauthenticated is passed, which prints a loud warning
+  that authentication is off. The startup banner now states the
+  scheme (http or https) and whether auth is on.
+- The HTTP server serves HTTPS when --cert and --key (PEM files)
+  are given together, TLS 1.2 or newer; half a pair, or a pair
+  that will not load, is a refusal to start. SECURITY.md documents
+  the mechanism, a self-signed certificate recipe for local
+  deployments, and the honest limits (a named key is still a
+  bearer credential, only as strong as the secrecy of its token
+  and the care taken with the key file).
+- The MCP server is stdio-only and unchanged on the wire: that
+  transport carries no credentials, so its access boundary is the
+  local account that launches it. SECURITY.md now says so plainly
+  instead of grouping it with the network surfaces.
+- Record files at rest: the judgment ledger, the standing
+  audit log, the HTTP access log, and the API key file are
+  created with 0600 permissions on POSIX systems, and an existing
+  file with wider permissions is tightened to 0600 on the next
+  append. Contents are not encrypted, and ledger verification is
+  unaffected.
+- Tests: 162 passing, up from 121 in 2026.5 (41 new: token
+  enforcement, fail-closed startup, the flag, TLS from a generated
+  self-signed certificate, record-file permissions, named-key
+  success and refusal paths, scope enforcement, key-file startup
+  failures, key-file hot reload, legacy fallback, access-log
+  contents and secrecy, the key administration CLI, the token
+  generator, and review console token enforcement).
+
 ## 2026.5 (2026-11-27)
 
 An addition, not a correction. Verdict behavior is unchanged: the

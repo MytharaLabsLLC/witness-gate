@@ -23,4 +23,6 @@ EXPOSE 8765
 # soul_cradle.gate_server:main). In a container the server binds
 # 0.0.0.0 so the host can publish the port. The ledger is written to
 # the working directory; mount a volume at /home/gate to keep it.
+# The server refuses to start without a bearer token: pass
+# WITNESS_GATE_TOKEN in the run environment (see CONTAINER.md).
 CMD ["witness-gate", "--host", "0.0.0.0", "--port", "8765"]

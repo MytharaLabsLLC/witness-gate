@@ -24,6 +24,8 @@ witness-gate-review-web = "soul_cradle.review_web:main"
 witness-gate-export = "soul_cradle.export:main"
 witness-gate-ledger = "soul_cradle.ledger_report:main"
 witness-gate-anchor = "soul_cradle.anchor:main"
+witness-gate-api-keys = "soul_cradle.api_keys:main"
+witness-gate-token = "soul_cradle.token_gen:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "soul_cradle.__version__" }
