@@ -132,13 +132,40 @@ class Gate:
         # Fail closed at configuration time: a pack that cannot load
         # raises PolicyError here, so this gate never judges bare.
         self.policy_pack = load_policy(policy) if policy is not None else None
-        self._last_hash = ""
-        if self.ledger_path and os.path.exists(self.ledger_path):
-            with open(self.ledger_path, "r", encoding="utf-8") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if line:
-                        self._last_hash = json.loads(line).get("hash", "")
+        self._last_hash = self._ledger_tail_hash()
+
+    def _ledger_tail_hash(self) -> str:
+        """The hash of the ledger's current last entry, read from disk.
+
+        The ledger file is the one thing every gate instance over
+        the same ledger can agree on, so the chain head is read from
+        it rather than trusted from memory: an instance constructed
+        before another instance sealed would otherwise seal against
+        a stale head and break the chain. Reads backward from the
+        end of the file in growing windows, so the cost stays flat
+        no matter how long the ledger grows.
+        """
+        if not self.ledger_path or not os.path.exists(self.ledger_path):
+            return ""
+        with open(self.ledger_path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            if size == 0:
+                return ""
+            window = 65536
+            while True:
+                start = max(0, size - window)
+                fh.seek(start)
+                chunk = fh.read(size - start)
+                lines = [ln for ln in chunk.split(b"\n") if ln.strip()]
+                # The last line in hand is whole only when the chunk
+                # reaches the file start or holds at least two
+                # newlines (one closing the line before it). A longer
+                # final line means the window grows and we read again.
+                if lines and (start == 0 or chunk.count(b"\n") >= 2):
+                    return json.loads(
+                        lines[-1].decode("utf-8")).get("hash", "")
+                window *= 4
 
     # -- judgment ------------------------------------------------------
 
@@ -234,6 +261,13 @@ class Gate:
               result: PanelResult) -> None:
         if not self.ledger_path:
             return
+        # Re-read the chain head from the ledger itself before
+        # sealing. Another gate instance over this same ledger (the
+        # HTTP server's per-request policy gate is one) may have
+        # sealed since this instance last looked; sealing against a
+        # remembered head would point prev_hash behind that entry
+        # and break the chain for every later verification.
+        self._last_hash = self._ledger_tail_hash()
         entry = {
             "ts": int(time.time()),
             "operator": self.operator,
