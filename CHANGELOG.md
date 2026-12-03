@@ -14,6 +14,31 @@ neither the package version nor the rubric version.
 A release that changes any verdict behavior says so in its entry, in
 plain words, before anything else.
 
+## 2026.7 (2026-12-03)
+
+A record-integrity fix. Verdict behavior is unchanged: the built-in
+rubrics, the panel logic, and the policy pack semantics are exactly
+as they were in 2026.6.
+
+- Fixed a chain-breaking defect in the sealed ledger. When calls
+  carrying a per-request policy pack were mixed with plain calls
+  against one ledger, the server judged each policy call through a
+  second gate instance over the same ledger, and each instance
+  trusted the chain head it had read when it was constructed.
+  After a policy call sealed its entry, the server gate's next
+  entry pointed its prev_hash at the entry before it, and the
+  record failed verification from that entry onward. Verdicts were
+  never affected; the record was. A gate now reads the chain head
+  from the ledger file itself at seal time
+  (Gate._ledger_tail_hash), so any number of gate instances over
+  one ledger seal against the true tail. Found by the 2026.6 test
+  bench proof run, 2026-12-02.
+- Five regression tests (tests/test_shared_ledger_chain.py) pin
+  the failing sequences: interleaved seals across gate instances
+  in both construction orders, a tamper check on a mixed ledger,
+  and the same mix end to end through the HTTP server. Each fails
+  on the 2026.6 code and passes here. The suite is now 167 tests.
+
 ## 2026.6 (2026-11-30)
 
 Security hardening on the server surfaces. Verdict behavior is
