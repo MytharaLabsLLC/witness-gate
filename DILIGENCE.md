@@ -2,11 +2,12 @@
 
 This document is the short factual record an evaluator needs: what
 the Witness Gate is, how it is built, what has been measured, and
-where its limits are stated. It describes release 2026.6
-(2026-11-30): the server authentication (named, scoped,
-revocable API identities), transport encryption, access audit
-logging, and record-file permission changes recorded in the
-2026.6 section of CHANGELOG.md, on top of the 2026.5 judging
+where its limits are stated. It describes release 2026.7
+(2026-12-03): the sealed-ledger chain fix recorded in the
+2026.7 section of CHANGELOG.md, on top of the 2026.6 server
+authentication (named, scoped, revocable API identities),
+transport encryption, access audit logging, and record-file
+permission changes, and the 2026.5 judging
 build. Security reporting is covered in SECURITY.md.
 
 ## What it is
@@ -76,13 +77,13 @@ for human review.
 All numbers below are reproducible with scripts in this
 repository.
 
-- **Test suite:** 162 tests, all passing, run in CI on Python
+- **Test suite:** 167 tests, all passing, run in CI on Python
   3.10, 3.11, and 3.12 (`pytest tests/`). Release 2026.5 shipped
   121; 41 more cover the 2026.6 server authentication (shared
   token, then named scoped keys with revocation, expiry, and
   hot reload), the token generator, TLS, access audit logging,
   review console token enforcement, and record-file permission
-  controls.
+  controls; 5 more cover the 2026.7 shared-ledger chain fix.
 - **Red team:** `evals/red_team.py` runs 12 adversarial evidence
   packets, each built from a favorable baseline with one thing
   broken (deception, disproportionate harm, no consent, no
