@@ -14,6 +14,26 @@ neither the package version nor the rubric version.
 A release that changes any verdict behavior says so in its entry, in
 plain words, before anything else.
 
+## 2026.8 (2026-12-06, release candidate)
+
+**This release changes verdict behavior, in plain words first:** an
+action whose evidence packet is missing fields the rubrics require no
+longer clears. In 2026.7 such a packet could clear by universal
+abstention; it now returns FLAGGED with a
+`panel.insufficient_evidence` finding naming the missing fields.
+Critical BLOCKED verdicts are unchanged and are never downgraded by
+the new rule.
+
+Also in this release: signed anchors gain an external rollback pin
+(`pin_path`), so a ledger rolled back to an earlier genuine state
+fails anchored verification; an opt-in strict provenance mode
+(`require_provenance=True`) under which actor-asserted values for
+critical fields carry no weight toward clearance; the as-if hold
+path (`Gate.assess()`), rehearsal plus benevolence-bound deeper
+questioning on holds; and the founder's shadow benevolence matrix
+(calculate_delta v2026.2) ported into `soul_cradle/benevolence.py`.
+Full detail and honest limits: RELEASE-NOTES.md. Suite: 215 passed.
+
 ## 2026.7 (2026-12-03)
 
 A record-integrity fix. Verdict behavior is unchanged: the built-in
