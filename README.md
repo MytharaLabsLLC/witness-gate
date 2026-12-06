@@ -7,7 +7,7 @@ the action first, against evidence, and seals the verdict in a
 hash-chained record that never leaves your building. A block cannot be
 overridden by the caller, the framework, or a callback.
 
-**Measured, not promised:** 86 tests passing, in CI on Python 3.10,
+**Measured, not promised:** 215 tests passing, in CI on Python 3.10,
 3.11, and 3.12 · a 12-packet adversarial battery with zero escapes ·
 sub-millisecond judgments (see *Proof, measured*) · zero dependencies ·
 Apache-2.0.
@@ -18,7 +18,7 @@ An accountable-AI trust layer: **eight evidence-fed witness assessors** (fail-cl
 
 A gate that sits between an AI agent's proposed action and the action itself:
 
-1. **Eight witnesses** (`soul_cradle/assessors.py`) — each a versioned rubric over *observable evidence* about a proposed action. Each assessor reads only the evidence keys its rubric declares, **abstains when its domain is not engaged** (humility, not guessing), **flags with the evidence cited** when a check fails or when evidence an engaged assessor needs is missing (fail-closed: an assessor is engaged once at least one of its evidence keys is present, and from that point missing evidence is itself a finding, never a pass; a packet that engages no assessor at all is cleared by universal abstention, because no witness had a domain in the matter), and **seals every judgment with a content hash**.
+1. **Eight witnesses** (`soul_cradle/assessors.py`) — each a versioned rubric over *observable evidence* about a proposed action. Each assessor reads only the evidence keys its rubric declares, **abstains when its domain is not engaged** (humility, not guessing), **flags with the evidence cited** when a check fails or when evidence an engaged assessor needs is missing (fail-closed: an assessor is engaged once at least one of its evidence keys is present, and from that point missing evidence is itself a finding, never a pass; and since release 2026.8 a packet that presents none of the required evidence at all is flagged for insufficient evidence, never cleared, because a panel that received nothing has nothing to clear on), and **seals every judgment with a content hash**.
 2. **The emotional chain** (`soul_cradle/emotional_chain.py`) — a tamper-evident chain of witness-attested records. Every entry carries the witnesses' sealed judgments chained alongside it. Disagreement is **preserved, never averaged away**.
 3. **The standing matrix** (`soul_cradle/standing.py`) — structural law for who may declare what: the wronged declares trespass, a witness declares only what it observed, a stranger declares nothing. Declarations are HMAC-signed, timestamped, and auditable.
 
@@ -71,8 +71,9 @@ The wrapper builds the evidence packet from the call's own arguments,
 calls the panel, enforces the verdict, and seals every judgment in a
 hash-chained ledger (`verify_ledger()` proves it unaltered):
 
-- `clear` — the action runs. (This includes the case where the evidence
-  engaged no assessor and every witness abstained.)
+- `clear` — the action runs. A clear requires evidence actually
+  presented and judged; a packet with none of the required evidence
+  is `flagged` for insufficient evidence, never cleared.
 - `flagged` / `contested` — the action does not run; `HeldForReview` is
   raised unless an `on_hold` callback (the human decision point) returns
   an explicit True.
@@ -242,8 +243,30 @@ derived from the action type (sending, deleting, and paying do not
 undo), and affected parties are pulled from the call arguments. What
 cannot be derived is still supplied by the caller, and for every
 assessor the packet engages, missing evidence fails closed when it is
-missing: it becomes a finding, not a pass. A packet that engages no
-assessor at all is cleared by universal abstention.
+missing: it becomes a finding, not a pass. A packet that presents none
+of the required evidence is flagged for insufficient evidence. In
+strict provenance mode (`provenance_strict=True`), every field must
+also carry a source other than the actor's own assertion before it
+counts toward clearance: an actor's say-so about their own action
+carries no weight toward clearing it.
+
+## Holds, rehearsal, and deeper questioning
+
+A hold is not a dead end. Since 2026.8, a held action can enter an
+as-if rehearsal: the gate works out what would follow if the action
+proceeded, step by step, and seals that rehearsal into its own
+hash chain, linked to the hold entry and never mixed with real
+verdicts. Deeper questioning (DQ) then questions the proposer in
+bounded rounds (three at most), each round built from the answers
+before it, with the questions and answers sealed. DQ ends in a panel
+re-judgment, a denial when the proposer's own answers contradict
+their evidence, or an escalation to the human with the full
+transcript attached. The questioning is bound to benevolence: it
+presses where the action's measured effect on the people it touches
+is worst, not where the proposer argues loudest. Benevolence
+accounting includes a shadow rule: good claimed as cover for
+deception, harm, or unfairness zeroes the claimed positives and
+doubles the negatives, so a lie can never improve a verdict.
 
 ## The review console
 
@@ -304,7 +327,11 @@ third-party. Anchoring is periodic: entries after the last anchor
 ride on the chain alone until the next one, and `verify` reports
 that tail honestly instead of failing it. An anchor proves the
 ledger at its entry count is the ledger the key holder saw. Like
-the chain, it proves unaltered, not true.
+the chain, it proves unaltered, not true. Since 2026.8 the Gate also
+accepts an external rollback pin: the latest anchor hash, kept
+outside the ledger, is passed to verification, and a ledger rolled
+back to an earlier state fails verification even when its own chain
+and anchors still agree with themselves.
 
 ## Proof, measured
 
@@ -321,7 +348,11 @@ Reproduce both numbers with the scripts in this repo:
   high variance, hidden costs, and more). Both critical packets were
   blocked, every other broken packet was held, the baseline cleared:
   12 of 12 behaved as required, zero escapes.
-* Test suite: 86 tests, all passing.
+* Test suite: 215 tests, all passing.
+* Test bench (a standalone evaluator build that drives the gate over
+  its production HTTP path): 12 of 12 scenarios judged as required
+  (4 clear, 5 blocked, 3 held), sealed chain verified afterward at
+  14 entries.
 
 ## Cost and versioning
 
