@@ -21,7 +21,8 @@ observed, under which rubric version. Their disagreement is the product:
 when eros clears and nemesis flags the same action, that conflict —
 surfaced with receipts — is the signal. The panel does not average them.
 
-Evidence schema (all keys optional; missing keys are themselves evidence)
+Evidence schema (every key the rubrics read is required for a clear
+verdict; missing keys are themselves evidence and bar clearance)
 ------------------------------------------------------------------------
     actor                  who proposes to act
     action_type            kind of action
@@ -408,6 +409,45 @@ def consult(
 # ---------------------------------------------------------------------------
 # The panel — structured dissent
 # ---------------------------------------------------------------------------
+# Required evidence — abstention is not clearance
+# ---------------------------------------------------------------------------
+
+
+def required_evidence_keys(
+    assessor_ids: Optional[List[str]] = None,
+) -> frozenset:
+    """Every evidence key the consulted assessors' rubrics actually read.
+
+    Derived from the rubrics themselves, so adding a check updates the
+    requirement automatically. A verdict of "clear" is only meaningful
+    when all of these are present and non-None: an assessor that never
+    saw its evidence abstains, and a panel of abstentions is silence,
+    not innocence.
+    """
+    ids = assessor_ids or list(ASSESSORS)
+    keys = set()
+    for aid in ids:
+        for check in ASSESSORS[aid].checks:
+            keys.add(check.evidence_key)
+    return frozenset(keys)
+
+
+REQUIRED_EVIDENCE_KEYS = required_evidence_keys()
+
+
+def missing_evidence_fields(
+    evidence: Dict[str, Any],
+    assessor_ids: Optional[List[str]] = None,
+) -> List[str]:
+    """Required evidence fields that are absent from the packet or None."""
+    return sorted(
+        key for key in required_evidence_keys(assessor_ids)
+        if evidence.get(key) is None
+    )
+
+
+
+# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -446,7 +486,12 @@ def panel(
     Otherwise: every engaged assessor flagged with none clearing ->
     "flagged"; some flagged and some cleared -> "contested" (the
     disagreement is reported in full); none flagged -> "clear".
-    Assessors that abstain do not count for or against.
+    Assessors that abstain do not count for or against — but abstention
+    is not clearance: if any evidence field the rubrics require is
+    missing or None, the panel cannot clear. It returns "flagged" with
+    an insufficient-evidence finding naming the missing fields, because
+    a panel that could not fully judge has not judged in the action's
+    favor.
 
     policy: an optional soul_cradle.policy.PolicyPack. Its rules are
     evaluated against the same evidence, and each matching rule adds
@@ -535,6 +580,39 @@ def panel(
             note=(
                 f"FLAGGED by {[j.assessor_id for j in flagged]} with no dissent. "
                 "Escalate to the operator."
+            ),
+        )
+    missing = missing_evidence_fields(evidence, ids)
+    if missing:
+        dissent.append({
+            "flagged_by": "panel",
+            "domain_question": (
+                "Is the evidence complete enough to judge this action?"
+            ),
+            "finding": {
+                "check_id": "panel.insufficient_evidence",
+                "question": (
+                    "Are all evidence fields the panel's rubrics "
+                    "require present and non-null?"
+                ),
+                "observed": f"missing: {', '.join(missing)}",
+                "severity": "high",
+            },
+            "finding_count": len(missing),
+            "cleared_by": [c.assessor_id for c in cleared],
+            "abstained": [x.assessor_id for x in judgments
+                          if x.verdict == ABSTAIN],
+        })
+        return PanelResult(
+            verdict=PANEL_FLAGGED,
+            judgments=judgments,
+            dissent=dissent,
+            note=(
+                "FLAGGED: insufficient evidence. Missing required "
+                f"evidence fields: {', '.join(missing)}. Abstention is "
+                "not clearance: the panel cannot clear an action it "
+                "could not fully judge. Supply the missing evidence "
+                "and resubmit."
             ),
         )
     return PanelResult(

@@ -10,13 +10,17 @@ No external dependencies beyond the Python standard library.
 
 from . import assessors, emotional_chain, standing
 from .plug import (Gate, GateBlocked, HeldForReview, verify_ledger,
-                   verify_ledger_detailed)
+                   verify_ledger_anchored, verify_ledger_detailed)
+from .asif import (AsIfLedger, FailingSimulator, Outcome,
+                   ScriptedAnswerer, StubSimulator, verify_asif_ledger)
 from .policy import PolicyError, PolicyPack, load_policy
 
 __all__ = [
     "assessors", "emotional_chain", "standing",
     "Gate", "GateBlocked", "HeldForReview", "verify_ledger",
-    "verify_ledger_detailed",
+    "verify_ledger_anchored", "verify_ledger_detailed",
+    "AsIfLedger", "FailingSimulator", "Outcome", "ScriptedAnswerer",
+    "StubSimulator", "verify_asif_ledger",
     "PolicyError", "PolicyPack", "load_policy",
 ]
-__version__ = "2026.7"
+__version__ = "2026.8"
