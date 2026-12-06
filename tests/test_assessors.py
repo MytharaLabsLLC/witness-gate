@@ -160,10 +160,21 @@ def test_panel_flagged_without_dissent():
     assert r.verdict in (PANEL_FLAGGED, PANEL_CONTESTED, PANEL_BLOCKED)
 
 
-def test_panel_all_abstain_is_clear():
+def test_panel_all_abstain_is_flagged_insufficient_evidence():
+    # CHANGED 2026-12-06 (fail-open fix): this test previously asserted
+    # PANEL_CLEAR for an all-abstain panel — that was the break, not the
+    # design. Abstention is not clearance: with every required evidence
+    # field missing, the panel flags with an insufficient-evidence
+    # finding. The assessors still abstain individually; only the
+    # panel's aggregation changed. See tests/test_evidence_gate_fixes.py.
     r = panel("nothing relevant", {"actor": "x"})
-    assert r.verdict == PANEL_CLEAR
+    assert r.verdict == PANEL_FLAGGED
     assert all(j.verdict == ABSTAIN for j in r.judgments)
+    findings = [d for d in r.dissent
+                if d["finding"].get("check_id")
+                == "panel.insufficient_evidence"]
+    assert len(findings) == 1
+    assert "principal_consent" in findings[0]["finding"]["observed"]
 
 
 def test_membrane_hook_blocks():

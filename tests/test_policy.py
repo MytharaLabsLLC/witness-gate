@@ -229,11 +229,12 @@ def test_policy_critical_blocks_what_builtin_clears():
 
 
 def test_policy_engages_an_abstaining_witness():
-    # data_residency is not a built-in key: every witness abstains and
-    # the bare panel clears by universal abstention. The customer's
-    # law engages nemesis, and its critical blocks.
+    # data_residency is not a built-in key: every witness abstains, and
+    # under the fail-closed law the bare panel flags for insufficient
+    # evidence rather than clearing by universal abstention. The
+    # customer's law engages nemesis, and its critical blocks.
     ev = {"data_residency": "cloud_us"}
-    assert panel("export", ev).verdict == "clear"
+    assert panel("export", ev).verdict == "flagged"
     result = panel("export", ev, policy=load_policy(pack_dict()))
     assert result.verdict == "blocked"
 
