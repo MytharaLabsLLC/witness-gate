@@ -14,7 +14,7 @@ neither the package version nor the rubric version.
 A release that changes any verdict behavior says so in its entry, in
 plain words, before anything else.
 
-## 2026.8 (2026-12-06, release candidate)
+## 2026.8 (2026-12-17)
 
 **This release changes verdict behavior, in plain words first:** an
 action whose evidence packet is missing fields the rubrics require no

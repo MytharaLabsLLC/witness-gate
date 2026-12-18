@@ -1,8 +1,8 @@
-# Witness Gate 2026.8 (release candidate, 2026-12-06)
+# Witness Gate 2026.8 (2026-12-17)
 
 Built from the published 2026.7 tree with the fail-closed evidence work,
 the as-if hold path, strict provenance, the rollback pin, and the
-founder's shadow benevolence matrix integrated. Not yet published.
+founder's shadow benevolence matrix integrated. Published December 17, 2026: 215 tests passing, red-team battery 12 of 12, zero escapes.
 
 ## What changed vs 2026.7
 

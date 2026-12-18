@@ -7,6 +7,8 @@ the action first, against evidence, and seals the verdict in a
 hash-chained record that never leaves your building. A block cannot be
 overridden by the caller, the framework, or a callback.
 
+**Current release: 2026.8 (December 17, 2026).**
+
 **Measured, not promised:** 215 tests passing, in CI on Python 3.10,
 3.11, and 3.12 · a 12-packet adversarial battery with zero escapes ·
 sub-millisecond judgments (see *Proof, measured*) · zero dependencies ·
